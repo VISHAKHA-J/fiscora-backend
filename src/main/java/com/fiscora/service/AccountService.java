@@ -12,6 +12,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import com.fiscora.exception.AccountHasTransactionsException;
 import com.fiscora.repository.TransactionRepository;
+import com.fiscora.enums.PaymentStatus;
+import com.fiscora.repository.PaymentOrderRepository;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -21,11 +23,14 @@ public class AccountService {
 
     private final AccountRepository accountRepository;
     private final TransactionRepository transactionRepository;
+    private final PaymentOrderRepository paymentOrderRepository;
 
     public AccountService(AccountRepository accountRepository,
-                          TransactionRepository transactionRepository) {
+                          TransactionRepository transactionRepository,
+                          PaymentOrderRepository paymentOrderRepository) {
         this.accountRepository = accountRepository;
         this.transactionRepository = transactionRepository;
+        this.paymentOrderRepository = paymentOrderRepository;
     }
 
     @Transactional
@@ -85,6 +90,16 @@ public class AccountService {
                     "This account has " + count + (count == 1 ? " transaction" : " transactions")
                             + ", so it can't be deleted. Delete or move them first.");
         }
+
+        long topUps = paymentOrderRepository.countByAccount_AccountIdAndStatus(accountId, PaymentStatus.PAID);
+        if (topUps > 0) {
+            throw new AccountHasTransactionsException(
+                    "This account has " + topUps + (topUps == 1 ? " Razorpay top-up" : " Razorpay top-ups")
+                            + ", so it can't be deleted.");
+        }
+        // Abandoned or failed attempts are just clutter, so they go with the account.
+        paymentOrderRepository.deleteByAccount_AccountIdAndStatusNot(accountId, PaymentStatus.PAID);
+
         accountRepository.delete(account);
     }
 

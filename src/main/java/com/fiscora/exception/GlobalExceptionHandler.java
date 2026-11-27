@@ -51,15 +51,31 @@ public class GlobalExceptionHandler {
                 .body(baseBody(HttpStatus.CONFLICT, ex.getMessage()));
     }
 
+    // Payment not found (or someone else's) -> 404: add PaymentNotFoundException to your existing list
     @ExceptionHandler({
             AccountNotFoundException.class,
             CategoryNotFoundException.class,
             TransactionNotFoundException.class,
-            BudgetNotFoundException.class
+            BudgetNotFoundException.class,
+            PaymentNotFoundException.class
     })
     public ResponseEntity<Map<String, Object>> handleNotFound(RuntimeException ex) {
         return ResponseEntity.status(HttpStatus.NOT_FOUND)
                 .body(baseBody(HttpStatus.NOT_FOUND, ex.getMessage()));
+    }
+
+    // Bad payment or webhook signature -> 400
+    @ExceptionHandler(InvalidPaymentSignatureException.class)
+    public ResponseEntity<Map<String, Object>> handleInvalidSignature(InvalidPaymentSignatureException ex) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(baseBody(HttpStatus.BAD_REQUEST, ex.getMessage()));
+    }
+
+    // Razorpay could not be reached -> 502
+    @ExceptionHandler(PaymentGatewayException.class)
+    public ResponseEntity<Map<String, Object>> handleGatewayFailure(PaymentGatewayException ex) {
+        return ResponseEntity.status(HttpStatus.BAD_GATEWAY)
+                .body(baseBody(HttpStatus.BAD_GATEWAY, ex.getMessage()));
     }
 
     // Budget on an income category -> 400

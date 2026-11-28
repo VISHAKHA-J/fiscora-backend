@@ -2,9 +2,7 @@ package com.fiscora.repository;
 
 import com.fiscora.entity.PaymentOrder;
 import com.fiscora.enums.PaymentStatus;
-import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -16,8 +14,8 @@ public interface PaymentOrderRepository extends JpaRepository<PaymentOrder, Long
 
     // Row lock: if the verify call and the webhook arrive together, one waits for the other,
     // so the account is credited only once.
-    @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("select p from PaymentOrder p where p.razorpayOrderId = :orderId")
+    @Query(value = "select * from payment_orders where razorpay_order_id = :orderId for update",
+            nativeQuery = true)
     Optional<PaymentOrder> lockByRazorpayOrderId(@Param("orderId") String orderId);
 
     List<PaymentOrder> findByUser_UserIdAndStatusInOrderByCreatedAtDesc(Long userId, Collection<PaymentStatus> statuses);
